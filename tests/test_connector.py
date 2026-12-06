@@ -182,7 +182,7 @@ def test_accepts_timestamp_within_configured_future_skew() -> None:
     assert len(result.processed_events) == 1
 
 
-def test_idempotency_store_uses_tenant_event_tuples() -&gt; None:
+def test_idempotency_store_uses_tenant_event_tuples() -> None:
     payload = {"event_id": "evt-persist", "shipment_id": "SHP-P", "hold_code": "H1", "severity": "low"}
     delivery = _make_delivery("del-persist", payload)
     seen: set[tuple[str, str]] = set()
@@ -192,7 +192,7 @@ def test_idempotency_store_uses_tenant_event_tuples() -&gt; None:
     assert second.duplicate_event_keys == [("tenant-northwind", "evt-persist")]
 
 
-def test_rejects_conflicting_identifier_aliases() -&gt; None:
+def test_rejects_conflicting_identifier_aliases() -> None:
     conflicting = _make_delivery(
         "del-conflict",
         {
@@ -209,7 +209,7 @@ def test_rejects_conflicting_identifier_aliases() -&gt; None:
     assert "Conflicting aliases for event_id" in result.dead_letters[0].detail
 
 
-def test_quarantines_duplicate_json_object_keys() -&gt; None:
+def test_quarantines_duplicate_json_object_keys() -> None:
     duplicate_key_body = (
         '{"event_id":"evt-first","event_id":"evt-second",'
         '"shipment_id":"SHP-D","hold_code":"H1","severity":"low"}'
@@ -221,7 +221,7 @@ def test_quarantines_duplicate_json_object_keys() -&gt; None:
     assert "Duplicate JSON object key: event_id" in result.dead_letters[0].detail
 
 
-def test_rejects_boolean_or_float_replay_window_configuration() -&gt; None:
+def test_rejects_boolean_or_float_replay_window_configuration() -> None:
     delivery = _make_delivery(
         "del-config",
         {"event_id": "evt-config", "shipment_id": "SHP-CFG", "hold_code": "H1", "severity": "low"},
@@ -232,7 +232,7 @@ def test_rejects_boolean_or_float_replay_window_configuration() -&gt; None:
         process_webhook_batch([delivery], TEST_SECRET, now_unix=NOW_UNIX, max_future_skew_seconds=1.5)  # type: ignore[arg-type]
 
 
-def test_quarantines_non_standard_json_numeric_constants() -&gt; None:
+def test_quarantines_non_standard_json_numeric_constants() -> None:
     body = (
         '{"event_id":"evt-nan","shipment_id":"SHP-N",'
         '"hold_code":"H1","severity":"low","unexpected":NaN}'
@@ -244,14 +244,14 @@ def test_quarantines_non_standard_json_numeric_constants() -&gt; None:
     assert "Non-standard JSON numeric constant: NaN" in result.dead_letters[0].detail
 
 
-def test_validates_configuration_for_empty_batches() -&gt; None:
+def test_validates_configuration_for_empty_batches() -> None:
     with pytest.raises(ValueError, match="signing_secret must not be blank"):
         process_webhook_batch([], "   ", now_unix=NOW_UNIX)
     with pytest.raises(ValueError, match="now_unix must be a non-negative integer"):
         process_webhook_batch([], TEST_SECRET, now_unix=True)  # type: ignore[arg-type]
 
 
-def test_signature_covers_structured_envelope_with_delimiter_like_body_content() -&gt; None:
+def test_signature_covers_structured_envelope_with_delimiter_like_body_content() -> None:
     principal = SsoPrincipal(
         subject="svc-warehouse@northwind.example",
         tenant_id="tenant-northwind",
@@ -277,7 +277,7 @@ def test_signature_covers_structured_envelope_with_delimiter_like_body_content()
     assert result.dead_letters == []
 
 
-def test_signature_helper_rejects_boolean_or_negative_timestamp() -&gt; None:
+def test_signature_helper_rejects_boolean_or_negative_timestamp() -> None:
     principal = SsoPrincipal(subject="svc", tenant_id="tenant")
     with pytest.raises(ValueError, match="timestamp_unix must be a non-negative integer"):
         compute_webhook_signature(TEST_SECRET, True, "{}", principal)  # type: ignore[arg-type]
@@ -285,7 +285,7 @@ def test_signature_helper_rejects_boolean_or_negative_timestamp() -&gt; None:
         compute_webhook_signature(TEST_SECRET, -1, "{}", principal)
 
 
-def test_quarantines_excessively_nested_json_without_aborting_batch() -&gt; None:
+def test_quarantines_excessively_nested_json_without_aborting_batch() -> None:
     deeply_nested_body = "[" * 12_000 + "0" + "]" * 12_000
     delivery = _make_delivery("del-deep-json", deeply_nested_body)
 
@@ -298,7 +298,7 @@ def test_quarantines_excessively_nested_json_without_aborting_batch() -&gt; None
     assert result.dead_letters[0].detail == "JSON payload exceeds supported nesting depth"
 
 
-def test_signature_binds_exact_raw_body_text_including_whitespace() -&gt; None:
+def test_signature_binds_exact_raw_body_text_including_whitespace() -> None:
     payload = '{"event_id":"evt-raw-body","shipment_id":"SHP-R", "hold_code":"H1","severity":"low"}'
     delivery = _make_delivery("del-raw-body", payload)
     altered = delivery.model_copy(update={"raw_body": payload.replace(", ", ",")})
@@ -310,7 +310,7 @@ def test_signature_binds_exact_raw_body_text_including_whitespace() -&gt; None:
     assert result.dead_letters[0].category == "invalid_signature"
 
 
-def test_quarantines_overflowing_json_exponent() -&gt; None:
+def test_quarantines_overflowing_json_exponent() -> None:
     body = (
         '{"event_id":"evt-overflow","shipment_id":"SHP-O",'
         '"hold_code":"H1","severity":"low","unexpected":1e9999}'
@@ -323,4 +323,3 @@ def test_quarantines_overflowing_json_exponent() -&gt; None:
     assert result.dead_letters[0].category == "malformed_payload"
     assert result.dead_letters[0].retryable is False
     assert "Non-finite JSON number: 1e9999" in result.dead_letters[0].detail
-EOF
