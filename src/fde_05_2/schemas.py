@@ -10,6 +10,7 @@ SeverityLevel = Literal["low", "medium", "high"]
 FailureCategory = Literal[
     "invalid_signature",
     "stale_timestamp",
+    "future_timestamp",
     "unauthorized_role",
     "malformed_payload",
     "transient_upstream_error",
@@ -30,7 +31,7 @@ def _require_non_negative_int(value: int, field_name: str) -> int:
 
 
 class SsoPrincipal(BaseModel):
-    """Authenticated enterprise caller identity from SSO/IdP claims."""
+    """Identity claims already validated by the trusted ingress/SSO middleware."""
 
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -112,7 +113,7 @@ class ConnectorSyncResult(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     processed_events: list[NormalizedShipmentEvent] = Field(default_factory=list)
-    duplicate_event_ids: list[str] = Field(default_factory=list)
+    duplicate_event_keys: list[tuple[str, str]] = Field(default_factory=list)
     dead_letters: list[DeadLetterRecord] = Field(default_factory=list)
     total_deliveries: int = Field(ge=0)
 
@@ -120,7 +121,7 @@ class ConnectorSyncResult(BaseModel):
     def _validate_counts(self):
         accounted = (
             len(self.processed_events)
-            + len(self.duplicate_event_ids)
+            + len(self.duplicate_event_keys)
             + len(self.dead_letters)
         )
         if accounted != self.total_deliveries:
